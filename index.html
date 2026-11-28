@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1216">
+  <meta name="description" content="在听众头部周围移动掏耳音声源，实时切换 Unity 声像与近场双耳卷积。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2370e6c3'/%3E%3Cpath d='M6 13v6m5-11v16m5-20v24m5-19v14m5-10v6' stroke='%23142925' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>Earfield · 近场声源实验台</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="dsp.js" defer></script>
+  <script src="field.js" defer></script>
+  <script src="studio.js" defer></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="ico-headphones" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="12.5" width="4.5" height="7" rx="2"/><rect x="16" y="12.5" width="4.5" height="7" rx="2"/></symbol>
+  <symbol id="ico-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.3 9.1a2.8 2.8 0 0 1 5.4.8c0 2.2-2.7 2.4-2.7 4.2m0 2.4h.01"/></symbol>
+  <symbol id="ico-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1.3"/></symbol>
+  <symbol id="ico-reset" viewBox="0 0 24 24"><path d="M4.1 10a8 8 0 1 1 .7 6.3M4 4v6h6"/></symbol>
+  <symbol id="ico-layers" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5m-18 5 9 5 9-5" transform="translate(0 -1)"/></symbol>
+  <symbol id="ico-sliders" viewBox="0 0 24 24"><path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+  <symbol id="ico-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="ico-mouse" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="19" rx="6"/><path d="M12 6v4"/></symbol>
+  <symbol id="ico-music" viewBox="0 0 24 24"><path d="M10 17V6l10-2v11M10 9l10-2"/><ellipse cx="7.2" cy="17.7" rx="2.8" ry="2.2"/><ellipse cx="17.2" cy="15.7" rx="2.8" ry="2.2"/></symbol>
+  <symbol id="ico-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z" fill="currentColor" stroke-linejoin="round"/></symbol>
+  <symbol id="ico-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4.5"/></symbol>
+  <symbol id="ico-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm12-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="ico-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m0-5-5 5"/></symbol>
+  <symbol id="ico-loop" viewBox="0 0 24 24"><path d="M3 10a5 5 0 0 1 5-5h10m-3-3 3 3-3 3m6 6a5 5 0 0 1-5 5H6m3 3-3-3 3-3"/></symbol>
+  <symbol id="ico-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="ico-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="ico-folder" viewBox="0 0 24 24"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5H12L10 5H4.5A1.5 1.5 0 0 0 3 6.5Z"/></symbol>
+  <symbol id="ico-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-3.5 0h7"/></symbol>
+</svg>
+<header class="mast"><div class="mastinner">
+  <div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Earfield</span><span class="brandrule"></span><span class="brandzh">双耳声学</span></div>
+  <div class="masttools"><span class="phones"><svg><use href="#ico-headphones"/></svg>建议佩戴耳机</span><button class="helpbtn" id="openHelp" title="操作与声学模型说明" aria-label="操作与声学模型说明"><svg><use href="#ico-help"/></svg></button></div>
+</div></header>
+<main class="shell">
+  <section class="intro"><div><h1>近场声源实验台</h1><p>移动声源，实时比较 Unity 声像与 FABIAN 近场双耳卷积。</p></div>
+    <div class="status" id="status" role="status"><span class="statusdot"></span><span id="statusText">载入声场</span></div>
+  </section>
+  <div class="desk">
+    <section class="panel fieldpanel" aria-labelledby="fieldTitle">
+      <div class="paneltop"><h2 id="fieldTitle"><svg><use href="#ico-crosshair"/></svg>声场定位</h2><span class="viewtype"><i></i>俯视图</span></div>
+      <div class="stage" id="stage">
+        <canvas id="field" tabindex="0" role="group" aria-label="声源俯视定位图。拖动改变位置，左右方向键调方位，上下方向键调距离。"></canvas>
+        <div class="legend" aria-hidden="true"><span><i class="legend-source"></i>声源</span><span><i class="legend-head"></i>听众</span></div>
+        <div class="stagehint"><svg><use href="#ico-mouse"/></svg><span>拖动定位 · 滚轮调距</span></div>
+      </div>
+      <div class="presets"><span class="presets-label">快速定位</span><div class="presetlist">
+        <button data-az="-90">左耳</button><button data-az="0">正前</button><button data-az="90">右耳</button><button data-az="180">正后</button>
+      </div><button class="reset" id="reset" title="恢复左耳外 20 mm、仰角 0°" aria-label="恢复初始位置"><svg><use href="#ico-reset"/></svg><span>复位</span></button></div>
+    </section>
+    <section class="panel controls" aria-label="渲染与位置控制">
+      <h2><svg><use href="#ico-layers"/></svg>渲染模式</h2>
+      <div class="modes" role="group" aria-label="实时对比通道">
+        <button id="modeA" class="mode" data-mode="A" aria-pressed="false"><span class="modeTop"><b>A</b><i class="modeCheck"><svg><use href="#ico-check"/></svg></i></span><strong>Unity 声像</strong><small>手部音源</small></button>
+        <button id="modeC" class="mode active" data-mode="C" aria-pressed="true"><span class="modeTop"><b>C</b><i class="modeCheck"><svg><use href="#ico-check"/></svg></i></span><strong>FABIAN<span class="wideword"> 近场</span></strong><small>实时双耳卷积</small></button>
+      </div>
+      <div class="matchrow"><label for="match">等响对比</label><span id="matchHint">当前位置匹配</span><button id="match" type="button" role="switch" aria-checked="true" aria-label="等响对比"><i></i></button></div>
+      <div class="matchrow tonerow"><label for="tone">耳机均衡</label><span id="toneHint">近耳平均</span><button id="tone" type="button" role="switch" aria-checked="true" aria-label="耳机均衡" title="C 的响应除以近耳侧向位置的平均频响"><i></i></button></div>
+      <div class="parameters"><h2><svg><use href="#ico-sliders"/></svg>位置参数</h2>
+        <div class="param"><label for="gap" id="gapLabel">距表面</label><output for="gap" id="gapVal">20 <small>mm</small></output><input id="gap" type="range" min="-20" max="120" step="1" value="20" aria-label="声源距头部表面的毫米数，负值为进入耳道的深度"></div>
+        <div class="param"><label for="az">方位角</label><output for="az" id="azVal">−90°</output><input id="az" type="range" min="-180" max="180" step="1" value="-90" aria-label="方位角"></div>
+        <div class="param"><label for="el">仰角</label><output for="el" id="elVal">0°</output><input id="el" type="range" min="-30" max="30" step="1" value="0" aria-label="仰角"></div>
+        <div class="earmodel" id="earBlock"><div class="earhead"><span>耳内渲染</span><div class="earlist" role="group" aria-label="耳内渲染模型"><button data-ear="canal" aria-pressed="true" title="一维耳道传输线模型">物理耳道</button><button data-ear="ku100" aria-pressed="false" title="按假人头录音标定的直达声">KU100 风格</button></div></div>
+          <div class="param"><label for="earParam" id="earParamLabel">堵塞程度</label><output for="earParam" id="earParamVal">30%</output><input id="earParam" type="range" min="0" max="100" step="5" value="30" aria-label="耳内渲染参数"></div>
+          <p class="earhint" id="earHint">在耳朵正侧把距离调到 5 mm 以内，声源进入耳道。</p>
+        </div>
+      </div>
+      <div class="meterbox"><div class="meterheading"><span>输出电平</span><span class="mono">dBFS</span></div>
+        <div class="meterrow"><b>L</b><div class="meterrail"><i id="ml"></i></div><output id="dl">−∞</output></div>
+        <div class="meterrow"><b>R</b><div class="meterrail"><i id="mr"></i></div><output id="dr">−∞</output></div>
+      </div>
+    </section>
+  </div>
+  <section class="panel player" aria-label="音频播放">
+    <div class="trackhead"><div class="trackid"><div class="trackicon"><svg><use href="#ico-music"/></svg></div><div><h2 id="trackName">未载入音频</h2><p id="trackInfo">打开音频文件，或使用麦克风</p></div></div>
+      <div class="tracktools"><button id="useBundled" class="toolbtn" title="换回内置音轨" hidden><svg><use href="#ico-reset"/></svg><span>内置音轨</span></button><button id="openFile" class="toolbtn" title="打开本地音频文件，也可以把文件拖进页面"><svg><use href="#ico-folder"/></svg><span>打开音频</span></button><button id="mic" class="toolbtn" aria-pressed="false" title="用麦克风实时输入，请戴耳机"><svg><use href="#ico-mic"/></svg><span>麦克风</span></button><input id="filePick" type="file" accept="audio/*,video/mp4,video/webm,.m4a,.mka,.flac,.opus" hidden><span class="toolrule"></span><button id="loop" aria-pressed="false" title="从当前位置循环 8 秒"><svg><use href="#ico-loop"/></svg><span>循环 8 秒</span></button><span class="toolrule"></span><button id="mute" class="iconbtn" aria-label="静音" title="静音"><svg><use href="#ico-volume"/></svg></button><input type="range" id="vol" min="0" max="100" value="65" aria-label="监听音量"><output class="mono" id="volVal">65%</output></div>
+    </div>
+    <div class="transport"><button class="play" id="play" aria-label="播放" title="播放或暂停（空格）" disabled><svg><use href="#ico-play"/></svg></button>
+      <div id="timeline" class="timeline"><canvas id="wave" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="0" step=".05" value="0" aria-label="播放进度"></div>
+      <div class="clockread"><strong id="timeNow">00:00</strong><span id="timeEnd">/ 00:00</span></div>
+    </div>
+    <div id="problem" class="problem" role="alert" hidden></div>
+  </section>
+  <footer><span><i class="footer-led"></i><span id="engineSummary">48 kHz</span><b> / </b>双声道监听</span><div class="keyguide"><kbd>Space</kbd> 播放 / 暂停 <i></i><kbd>A</kbd><kbd>C</kbd> 切换模式</div></footer>
+</main>
+<dialog id="help"><div class="dialogtop"><h2>试听说明</h2><button class="helpbtn" id="closeHelp" aria-label="关闭说明"><svg><use href="#ico-close"/></svg></button></div>
+  <p>佩戴耳机，先“打开音频”或开启“麦克风”。拖动俯视图中的琥珀色声源，或者用三个位置滑块微调。距离沿声源方向从头模最外层表面起算，范围为 5–120 mm。在左耳或右耳正侧可以继续推到 5 mm 以内，直至耳道内 20 mm。</p>
+  <h3>同一声源，两种渲染</h3><p><b>A · Unity 声像</b> 使用 Unity 2022.3.22f1 内置 3D 音源实测的左右增益，包含 25° 扩散与 8–22 cm 的线性距离衰减。22 cm 从监听中心量起。</p>
+  <p><b>C · FABIAN 近场</b> 在 4,536 个位置的双耳脉冲响应间插值，分别更新左右耳的滤波器及到达延迟，对正在播放的单声道信号实时卷积。声场包括直达声和头部散射。</p>
+  <p><b>耳机均衡</b> 默认开启。声源在耳朵侧面近处时，近侧耳的平均频响在 3–5 kHz 有约 9 dB 的耳廓共振，而耳机本身已经带着这段共振；开启时 C 的全部响应除以这条平均频响，使 C 在常用位置的音色与 A 大致一致，只留下随位置变化的部分。关闭后听到的是未均衡的耳道口声压，3–5 kHz 会偏亮。</p>
+  <h3>进入耳道</h3><p>耳内只作用于 C。<b>物理耳道</b> 把耳道当作一根 25 mm 的管子：声源越深，耳道口的反相反射越晚到，响度上升，高频出现一个随深度下移的陷波；“堵塞程度”模拟棉头在声源外侧封住耳道后的低频增强。<b>KU100 风格</b> 按一段假人头耳奥录音标定：单耳直达、对侧静音，“接触音色”按该录音与本音轨的频谱差加重低频、压暗高频。A 停留在耳外 5 mm。</p>
+  <h3>比较距离感</h3><p>等响对比依据这段录音的频谱，在当前位置匹配两路估计响度。关闭后，两路只在左耳外 20 mm 校准，移动时保留各自的距离增益。此时以贴近耳朵（5 mm）处为等响时的响度，离得越远越轻；进入耳道后只保留物理增益的 10%（按 dB 计），最深处约高 3 dB。把轻的段落抬高多少，录音里的底噪就同样抬高多少。A 在最大距离附近平滑降至静音。音量在默认的 65% 处约为原始电平，限幅只处理偶发的峰值；它带 1.5 ms 前视，两耳联动。音量开得很大时限幅会频繁介入，安静的细节会随之起伏。</p>
+  <p>点击波形可跳转；开启“循环 8 秒”后可反复比较同一小段。</p>
+  <h3>换一段声音</h3><p>“打开音频”或把文件拖进页面，可以换成浏览器能解码的任意音频；立体声会下混为单声道再定位。12 分钟以内的文件会重新计算波形和响度匹配，并按峰值对齐电平。更长的文件和“麦克风”实时输入在开始的几秒内校准一次电平和响度匹配。用麦克风时请戴耳机。文件和麦克风的声音只在本机处理。</p>
+  <div class="helpcredits">头模源自 Brinkmann 等人的 FABIAN 数据库（CC BY 4.0）。本页以原网格计算近场响应并制作俯视图。<a href="https://doi.org/10.14279/depositonce-5718.4" target="_blank" rel="noreferrer">数据来源 ↗</a></div>
+</dialog>
+</body></html>
